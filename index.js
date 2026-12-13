@@ -1,15 +1,18 @@
-// Personal VLESS over WebSocket node for Railway. Zero dependencies.
-// Listens on 8080. GET / -> ok, WS /ws -> VLESS, GET /sub -> base64 subscription.
+// Personal VLESS over WebSocket node. Zero dependencies.
+// Listens on $PORT (default 8080). GET / -> ok, WS /ws -> VLESS,
+// GET /sub -> base64 subscription.
 // UUID and node hosts come from environment variables, never from this repo:
 //   UUID          (required, same value on both services)
-//   NODE_US_HOST  public domain of the US West (California) service
-//   NODE_SG_HOST  public domain of the Southeast Asia (Singapore) service
+//   NODE_US_HOST  public domain of the US service
+//   NODE_SG_HOST  public domain of the Singapore service
+//   NODE_US_NAME  display name of the US node (optional)
+//   NODE_SG_NAME  display name of the Singapore node (optional)
 'use strict';
 const http = require('http');
 const net = require('net');
 const crypto = require('crypto');
 
-const PORT = 8080;
+const PORT = parseInt(process.env.PORT || '8080', 10);
 const UUID = (process.env.UUID || '').toLowerCase();
 const UUID_HEX = UUID.replace(/-/g, '');
 const EXPECTED_UUID = /^[0-9a-f]{32}$/.test(UUID_HEX) ? Buffer.from(UUID_HEX, 'hex') : null;
@@ -32,8 +35,8 @@ function subscription(req) {
   const us = (process.env.NODE_US_HOST || '').trim();
   const sg = (process.env.NODE_SG_HOST || '').trim();
   const links = [];
-  if (us) links.push(nodeLink(us, '美国加利福尼亚机房'));
-  if (sg) links.push(nodeLink(sg, '新加坡机房'));
+  if (us) links.push(nodeLink(us, process.env.NODE_US_NAME || '美国机房'));
+  if (sg) links.push(nodeLink(sg, process.env.NODE_SG_NAME || '新加坡机房'));
   if (links.length === 0) {
     const host = (req.headers.host || '').split(':')[0];
     if (host) links.push(nodeLink(host, 'Railway节点'));
